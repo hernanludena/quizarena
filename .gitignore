@@ -11,3 +11,7 @@ target/
 .env.*
 !.env.example
 .DS_Store
+
+backend.hcl
+*.tfplan
+crash.log

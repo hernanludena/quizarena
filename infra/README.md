@@ -1,3 +1,26 @@
-# Terraform — siguiente bloque A02
+# A02 — Terraform AWS lab
 
-No hay recursos aprovisionados ni HCL ejecutable todavía. Primero validar compilación GitHub y artefactos. Siguiente: bootstrap S3 state, budgets, IAM, Lambda ZIP Java 21, HTTP API payload v2 con /api/{proxy+}, S3 privado, CloudFront OAC y behavior /api/* sin caché (Host de origen correcto, headers necesarios). Un ambiente lab us-east-1. Cognito y DynamoDB se incorporan cuando exista integración real; no datos privados hasta autenticación. No aplicar Terraform desde CI hasta configurar acceso AWS/OIDC y aprobar plan.
+Un ambiente us-east-1; sin emulación local. Terraform 1.12.2 y provider AWS 6.64.0. Bootstrap independiente (estado local inicial, protegido y respaldado fuera de Git); estado del lab en S3 privado cifrado/versionado con lockfile. No desplegar hasta CI verde y revisión del plan. No credenciales en Git.
+
+## A03 — pasos manuales, NO ejecutados
+1. Verificar cuenta/identidad: aws sts get-caller-identity. Confirmar permisos y habilitar acceso IAM a Billing/Budgets si corresponde. No usar root ni access keys permanentes; preferir AWS IAM Identity Center o sesión temporal.
+2. En infra/bootstrap: terraform init; terraform plan -out=bootstrap.tfplan; revisar; terraform apply bootstrap.tfplan. Registrar y respaldar su estado local cifrado fuera de Git. terraform output -raw state_bucket. El bucket tiene prevent_destroy.
+3. En infra/environments/dev: copiar backend.hcl.example a backend.hcl (ignorado), completar bucket, copiar terraform.example.tfvars a terraform.tfvars (ignorado); usar email real y ruta absoluta al ZIP Lambda descargado del CI de aplicación (descomprimir el envoltorio de GitHub Actions; no el ZIP Lambda interior). Ejecutar terraform init -backend-config=backend.hcl, terraform plan -out=lab.tfplan y revisar.
+4. Revisar presupuesto en el plan ANTES de aprovisionar. Preferir crear el budget primero con un apply dirigido excepcional: terraform apply -target=aws_budgets_budget.lab (revisar el plan interactivo; no automatizar). Después regenerar el plan completo y solo con autorización ejecutar terraform apply lab.tfplan.
+5. Descargar frontend-dist, descomprimir a una carpeta dist que contenga index.html. Desde el root dev:
+   - bucket=$(terraform output -raw frontend_bucket)
+   - aws s3 sync /absolute/path/dist/ "s3://$bucket/" --exclude index.html --cache-control 'public,max-age=31536000,immutable'
+   - aws s3 cp /absolute/path/dist/index.html "s3://$bucket/index.html" --cache-control 'no-cache' --content-type 'text/html'
+   - aws cloudfront create-invalidation --distribution-id "$(terraform output -raw distribution_id)" --paths / /index.html
+6. Smoke tests: URL=$(terraform output -raw web_url); curl -fsS "$URL/"; curl -fsS "$URL/api/health"; curl -fsS "$URL/api/sets"; curl -fsS -H 'Content-Type: application/json' -d '{"answers":{"q1":1,"q2":0,"q3":2}}' "$URL/api/sets/aws-basics/score". Esperar 3/3. Verificar S3 directo 403, API inválida 400/404 y revisar logs. API Gateway endpoint directo sigue público para esta demo; no contiene PII. Cognito antes de usuarios reales.
+7. Teardown: vaciar bucket frontend de forma explícita después de verificar identidad y nombre; terraform plan -destroy -out=destroy.tfplan y revisar, terraform apply destroy.tfplan. Mantener bootstrap y respaldos de estado. El budget del lab se eliminará al destruir este root; conservar alertas de cuenta independientes si se necesitan.
+
+## Decisiones
+- API Gateway HTTP API payload 2.0, rutas explícitas y /api/* sin caché. CloudFront AllViewerExceptHostHeader mantiene Authorization y reemplaza Host por el origen. No reescritura SPA global: la demo actual no usa router.
+- S3 OAC SigV4, bucket sin acceso público. HTTPS CloudFront por defecto, sin dominio de pago.
+- Lambda Java 21, 2 GB, timeout 28 s, concurrencia reservada 2; API throttle 2 rps / burst 5; logs 7 días. Sin provisioned concurrency.
+- Budget de $5 con alertas ACTUAL $1/$3/$5 para **toda la cuenta**, no filtrado por tags: protege desde el día inicial sin esperar activación de cost allocation tags. Si hay otros proyectos puede alertar antes. No es límite automático de gasto. 
+- No DynamoDB, Cognito, WAF, SES, ni OIDC de deploy aún; la demo es sin datos privados y el pipeline Terraform solo valida. 
+- CI usa init -backend=false y validate; no plan ni apply, no AWS credentials. Los lockfiles generados deben versionarse antes del despliegue. Validación estática no garantiza IAM, cuotas, disponibilidad ni ejecución Lambda en AWS.
+
+Referencias: https://developer.hashicorp.com/terraform/language/backend/s3 ; https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-origin-request-policies.html ; https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget .
