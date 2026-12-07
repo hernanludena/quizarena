@@ -159,7 +159,8 @@ resource "aws_apigatewayv2_route" "routes" {
     "POST /api/attempts",
     "GET /api/attempts/{id}",
     "POST /api/attempts/{id}/submit",
-    "GET /api/leaderboard"
+    "GET /api/leaderboard",
+    "POST /api/sets/{id}/score"
   ])
   api_id               = aws_apigatewayv2_api.api.id
   route_key            = each.value
