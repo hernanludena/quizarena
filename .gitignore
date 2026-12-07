@@ -1,0 +1,13 @@
+node_modules/
+dist/
+target/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.example.tfvars
+.env
+.env.*
+!.env.example
+.DS_Store
