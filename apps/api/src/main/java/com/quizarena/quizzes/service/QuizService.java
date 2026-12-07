@@ -12,14 +12,19 @@ public class QuizService {
     public List<Quiz> list() { return repository.findAll(); }
     public Quiz get(String id) { return repository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Quiz not found")); }
     public record Score(int correct, int total) {}
-    public Score score(String id, Map<String,Integer> answers) {
-        Quiz quiz = get(id);
+    public String version(String id) { return entry(id).version(); }
+    private QuizRepository.CatalogEntry entry(String id){return repository.entry(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"Quiz not found"));}
+    public Score score(String id, Map<String,Integer> answers) { return score(id,answers,null); }
+    public Score score(String id, Map<String,Integer> answers,String version) {
+        var entry=entry(id);
+        if(version!=null&&!version.equals(entry.version()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Quiz version changed");
+        Quiz quiz = entry.quiz();
         if (answers == null || answers.size() != quiz.questions().size()) throw invalid();
         int correct = 0;
         for (var q : quiz.questions()) {
             Integer chosen = answers.get(q.id());
             if (chosen == null || chosen < 0 || chosen >= q.options().size()) throw invalid();
-            if (chosen == repository.answerFor(q.id())) correct++;
+            if (chosen == entry.solutions().get(q.id())) correct++;
         }
         return new Score(correct, quiz.questions().size());
     }

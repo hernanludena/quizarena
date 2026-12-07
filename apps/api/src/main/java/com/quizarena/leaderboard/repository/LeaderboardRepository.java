@@ -38,7 +38,7 @@ public class LeaderboardRepository {
             q.exclusiveStartKey(Map.of("setId",s(set),"guestId",s(guest),"rankKey",s(cursor)));
         }
         var page=db.query(q.build());
-        var entries=page.items().stream().map(m -> new Entry("Guest-"+m.get("guestId").s().substring(0,10),
+        var entries=page.items().stream().map(m -> new Entry("Player-"+m.get("guestId").s().substring(0,10),
             Integer.parseInt(m.get("correct").n()),Integer.parseInt(m.get("total").n()),Long.parseLong(m.get("durationMs").n()))).toList();
         return new Page(entries,page.lastEvaluatedKey().isEmpty()?null:page.lastEvaluatedKey().get("rankKey").s());
     }

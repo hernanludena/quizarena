@@ -21,11 +21,24 @@ public class AttemptRepository {
     public Optional<Attempt> find(String guest, String id) {
         var item = db.getItem(r -> r.tableName(table).key(key(guest, "ATTEMPT#" + id)).consistentRead(true)).item();
         if (item.isEmpty()) return Optional.empty();
+        return Optional.of(decode(id,item));
+    }
+    private Attempt decode(String id,Map<String,AttributeValue> item) {
         boolean done = item.containsKey("correct");
-        return Optional.of(new Attempt(id, item.get("setId").s(), item.get("version").s(),
+        return new Attempt(id, item.get("setId").s(), item.get("version").s(),
             number(item,"startedAt"), number(item,"expiresAt"), item.get("status").s(),
             done ? (int) number(item,"correct") : null, done ? (int) number(item,"total") : null,
-            done ? number(item,"durationMs") : null));
+            done ? number(item,"durationMs") : null);
+    }
+    public record Page(List<Attempt> items,String nextCursor) {}
+    public Page history(String guest,String cursor) {
+        var q=QueryRequest.builder().tableName(table).consistentRead(true).limit(20)
+            .keyConditionExpression("pk = :pk AND begins_with(sk, :prefix)")
+            .expressionAttributeValues(Map.of(":pk",s(guest),":prefix",s("ATTEMPT#")));
+        if(cursor!=null) q.exclusiveStartKey(key(guest,"ATTEMPT#"+cursor));
+        var page=db.query(q.build());
+        return new Page(page.items().stream().map(m->decode(m.get("sk").s().substring(8),m)).toList(),
+            page.lastEvaluatedKey().isEmpty()?null:page.lastEvaluatedKey().get("sk").s().substring(8));
     }
     public void start(String guest, Attempt a) {
         var item = new HashMap<>(key(guest, "ATTEMPT#" + a.id()));

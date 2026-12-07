@@ -105,6 +105,16 @@ resource "aws_cloudfront_distribution" "web" {
   }
 
   ordered_cache_behavior {
+    path_pattern               = "/auth-config.json"
+    target_origin_id           = "frontend"
+    viewer_protocol_policy     = "https-only"
+    allowed_methods            = ["GET", "HEAD"]
+    cached_methods             = ["GET", "HEAD"]
+    cache_policy_id            = data.aws_cloudfront_cache_policy.api.id
+    response_headers_policy_id = data.aws_cloudfront_response_headers_policy.security.id
+  }
+
+  ordered_cache_behavior {
     path_pattern               = "/api/*"
     target_origin_id           = "api"
     viewer_protocol_policy     = "https-only"

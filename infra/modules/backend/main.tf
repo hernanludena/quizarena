@@ -30,6 +30,22 @@ variable "leaderboard_arn" {
   type = string
 }
 
+variable "issuer" {
+  type = string
+}
+
+variable "client_id" {
+  type = string
+}
+
+variable "catalog_name" {
+  type = string
+}
+
+variable "catalog_arn" {
+  type = string
+}
+
 resource "aws_iam_role_policy" "database" {
   name = "quizarena-data"
   role = aws_iam_role.lambda.id
@@ -43,8 +59,13 @@ resource "aws_iam_role_policy" "database" {
       },
       {
         Effect   = "Allow"
+        Action   = ["dynamodb:GetItem"]
+        Resource = [var.catalog_arn]
+      },
+      {
+        Effect   = "Allow"
         Action   = ["dynamodb:Query"]
-        Resource = ["${var.leaderboard_arn}/index/ranking"]
+        Resource = [var.attempts_arn, var.catalog_arn, "${var.leaderboard_arn}/index/ranking"]
       }
     ]
   })
@@ -94,6 +115,9 @@ resource "aws_lambda_function" "api" {
     variables = {
       QUIZ_ATTEMPTS_TABLE    = var.attempts_name
       QUIZ_LEADERBOARD_TABLE = var.leaderboard_name
+      QUIZ_CATALOG_TABLE     = var.catalog_name
+      QUIZ_ISSUER            = var.issuer
+      QUIZ_CLIENT_ID         = var.client_id
     }
   }
   depends_on = [aws_iam_role_policy.logs, aws_iam_role_policy.database]
@@ -113,20 +137,36 @@ resource "aws_apigatewayv2_integration" "lambda" {
   timeout_milliseconds   = 29000
 }
 
+resource "aws_apigatewayv2_authorizer" "cognito" {
+  api_id           = aws_apigatewayv2_api.api.id
+  name             = "cognito-jwt"
+  authorizer_type  = "JWT"
+  identity_sources = ["$request.header.Authorization"]
+
+  jwt_configuration {
+    audience = [var.client_id]
+    issuer   = var.issuer
+  }
+}
+
 resource "aws_apigatewayv2_route" "routes" {
   for_each = toset([
     "GET /api/health",
     "GET /api/sets",
     "GET /api/sets/{id}",
-    "POST /api/sets/{id}/score",
+    "GET /api/mi",
+    "GET /api/attempts",
     "POST /api/attempts",
     "GET /api/attempts/{id}",
     "POST /api/attempts/{id}/submit",
     "GET /api/leaderboard"
   ])
-  api_id    = aws_apigatewayv2_api.api.id
-  route_key = each.value
-  target    = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+  api_id               = aws_apigatewayv2_api.api.id
+  route_key            = each.value
+  target               = "integrations/${aws_apigatewayv2_integration.lambda.id}"
+  authorization_type   = each.value == "GET /api/health" ? "NONE" : "JWT"
+  authorizer_id        = each.value == "GET /api/health" ? null : aws_apigatewayv2_authorizer.cognito.id
+  authorization_scopes = each.value == "GET /api/health" ? null : ["quizarena/play"]
 }
 
 resource "aws_cloudwatch_log_group" "api" {

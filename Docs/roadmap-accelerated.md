@@ -6,7 +6,7 @@
 | A02 | Terraform bootstrap, budget, S3 privado/OAC, CDN, Lambda + HTTP API | Implementado; CI exitoso |
 | A03 | Despliegue AWS lab, smoke test frontend/API, logs | Desplegado en us-east-2; evidencia abajo |
 | A04 | DynamoDB real, intentos persistentes, temporizador servidor, leaderboard, idempotencia | Implementación inicial en código; CI y despliegue pendientes |
-| A05 | Cognito y autorización, seguridad, E2E, CI/CD OIDC y runbook | Pendiente; no publicar datos reales antes de auth |
+| A05 | Cognito y autorización, seguridad, E2E, CI/CD OIDC y runbook | Código inicial y pruebas de aceptación; CI y despliegue pendientes |
 
 Foco: código mínimo para validar infraestructura primero. Mantener roadmap original como backlog funcional; esta secuencia tiene prioridad. Nada de LocalStack o DynamoDB Local. Único ambiente lab. Sin deploy automático en CI inicial. No afirmar build verde hasta comprobar jobs. 
 
@@ -21,3 +21,5 @@ Despliegue A03: [aplicación](https://d3e1v6ntqsv69p.cloudfront.net), infraestru
 - Evidencia histórica A02: validación estática sin credenciales; no se ejecutó plan contra AWS ni apply en ese hito. Ver evidencia A03 en `infra/README.md`.
 
 A04: [ADR y diseño](adr/ADR-004-attempts-leaderboard.md). Mantener A03 us-east-2 y estado existente. No ejecutar apply desde CI.
+
+A05: [ADR](adr/ADR-005-cognito-security.md), [validación integral](runbooks/A05-acceptance.md). No cerrar A04/A05 hasta evidencia de CI y pruebas reales.

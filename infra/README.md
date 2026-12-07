@@ -46,3 +46,6 @@ Referencias: https://developer.hashicorp.com/terraform/language/backend/s3 ; htt
 - [Terraform CI 47881354098](https://github.com/hernanludena/quizarena/actions/runs/47881354098): bootstrap y dev exitosos (fmt -check, init -backend=false, validate).
 - [React/Java CI 47881353435](https://github.com/hernanludena/quizarena/actions/runs/47881353435): success.
 - Evidencia histórica A02: validación estática sin credenciales; no se ejecutó plan contra AWS ni apply en ese hito. La evidencia A03 arriba registra el despliegue posterior.
+
+## A04/A05 (pendiente de desplegar)
+Ver [runbook de validación integral](../Docs/runbooks/A05-acceptance.md). La evidencia A03 anterior es histórica; no implica Cognito o DynamoDB ya desplegados. Mantener estado y región Ohio. No usar sync --delete para el frontend: auth-config.json gestionado por Terraform.

@@ -13,7 +13,6 @@ import software.amazon.awssdk.services.dynamodb.model.TransactionCanceledExcepti
 
 @Service
 public class AttemptService {
-    private static final String VERSION="v1";
     private static final long LIMIT_MS=120_000;
     private final AttemptRepository attempts;
     private final LeaderboardRepository ranking;
@@ -35,11 +34,11 @@ public class AttemptService {
     }
     private ResponseStatusException conflict(String msg) { return new ResponseStatusException(HttpStatus.CONFLICT,msg); }
     public View start(String token,String id,String set) {
-        String guest=GuestIdentity.hash(token); GuestIdentity.uuid(id); quizzes.get(set);
+        String guest=GuestIdentity.hash(token); GuestIdentity.uuid(id); String version=quizzes.version(set);
         var existing=attempts.find(guest,id);
         if(existing.isPresent()) return existingStart(existing.get(),set);
         long now=clock.millis();
-        var a=new Attempt(id,set,VERSION,now,now+LIMIT_MS,"STARTED",null,null,null);
+        var a=new Attempt(id,set,version,now,now+LIMIT_MS,"STARTED",null,null,null);
         try { attempts.start(guest,a); return view(a); }
         catch(TransactionCanceledException e) {
             return attempts.find(guest,id).map(v -> existingStart(v,set)).orElseThrow(() -> conflict("Active attempt already exists or write conflict; retry same ID"));
@@ -52,6 +51,11 @@ public class AttemptService {
     public View get(String token,String id) {
         return view(require(GuestIdentity.hash(token),GuestIdentity.uuid(id)));
     }
+    public record History(List<Attempt> items,String nextCursor) {}
+    public History history(String subject,String cursor) {
+        var page=attempts.history(GuestIdentity.hash(subject),cursor==null?null:GuestIdentity.uuid(cursor));
+        return new History(page.items().stream().map(a->view(a).attempt()).toList(),page.nextCursor());
+    }
     private Attempt require(String guest,String id) {
         return attempts.find(guest,id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"Attempt not found"));
     }
@@ -62,8 +66,7 @@ public class AttemptService {
             if(a.status().equals("COMPLETED")) return view(a);
             long now=clock.millis();
             if(now>=a.expiresAt()) throw conflict("Attempt expired");
-            if(!VERSION.equals(a.version())) throw conflict("Quiz version changed");
-            var score=quizzes.score(a.setId(),answers);
+            var score=quizzes.score(a.setId(),answers,a.version());
             var writes=new ArrayList<>(attempts.finishWrites(guest,a,now,score.correct(),score.total()));
             ranking.bestWrite(a.setId(),guest,score.correct(),score.total(),Math.max(0,now-a.startedAt())).ifPresent(writes::add);
             try {

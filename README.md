@@ -221,3 +221,6 @@ Ver [plan acelerado](Docs/roadmap-accelerated.md), [costos](Docs/finops/aws-cost
 
 ## A04 — DynamoDB y motor de intentos
 Código inicial de intentos persistentes, límite de 120 s en servidor, idempotencia por ID, ranking top 20 paginado con GSI, Terraform on-demand y UI de invitado. Ver [ADR-004](Docs/adr/ADR-004-attempts-leaderboard.md). No confundir código con despliegue; verificar CI y aplicar únicamente sobre estado A03 en us-east-2. Cognito sigue pendiente.
+
+## A05 — Seguridad y cierre de construcción
+Cognito, JWT authorizer y Spring Security, catálogo DynamoDB, historial paginado y pruebas Playwright de aceptación. Ver [ADR-005](Docs/adr/ADR-005-cognito-security.md) y [runbook A05](Docs/runbooks/A05-acceptance.md). CI y pruebas AWS pendientes; la URL A03 no es todavía la versión autenticada. No publicar usuarios reales antes de verificar controles.
