@@ -6,9 +6,9 @@ Estado: planificación (sin implementación). Fecha: 2026-12-07.
 Construir una plataforma de quizzes competitivos inspirada en las Jornadas Cloud 2026 de BettaTech. Aprender el ciclo completo de una aplicación AWS serverless: frontend estático, APIs, Lambda, DynamoDB, identidad, IaC, CI/CD, seguridad, observabilidad y costos. Proyecto educativo; no es una reproducción verificada del código original.
 
 ## Decisiones técnicas
-React y Java/Spring Boot confirmados el 2026-12-07; las versiones y demás elecciones son propuestas pendientes de ratificación.
+React, Java/Spring Boot y monolito modular con arquitectura tradicional por capas (sin hexagonal) confirmados el 2026-12-07; las versiones y demás elecciones son propuestas pendientes de ratificación.
 - React + TypeScript + Vite (confirmado por el usuario); Redux Toolkit y RTK Query propuestos.
-- Java + Spring Boot (confirmado por el usuario). Propuesta técnica: Java 21 LTS, Spring Boot 3.5.x, Maven, Spring MVC, Spring Security, AWS SDK for Java v2 (DynamoDB Enhanced Client), AWS Serverless Java Container con HTTP API payload v2. Inicialmente una Lambda para la API Spring MVC modular; separar por dominio si las mediciones justifican aislamiento o escalamiento independiente. Medir cold starts y evaluar SnapStart con versiones/alias publicados. Validar versiones exactas y compatibilidad mediante un spike en F01.
+- Java + Spring Boot (confirmado por el usuario). Propuesta técnica: Java 21 LTS, Spring Boot 3.5.x, Maven, Spring MVC, Spring Security, AWS SDK for Java v2 (DynamoDB Enhanced Client), AWS Serverless Java Container con HTTP API payload v2. Una única Lambda para el backend Spring MVC como monolito modular, organizado por funcionalidad. No se crearán microservicios independientes ni se aplicará arquitectura hexagonal en el MVP. Medir cold starts y evaluar SnapStart con versiones/alias publicados. Validar versiones exactas y compatibilidad mediante un spike en F01.
 - API Gateway HTTP API y JWT authorizer de Cognito; login inicial gestionado con OAuth 2.0/OIDC Authorization Code + PKCE.
 - DynamoDB on-demand: tablas por dominio inicialmente; GSI y transacciones según patrones de acceso. Evaluar single-table mediante ADR, no por defecto.
 - AWS SAM + CloudFormation; monorepo con npm para frontend y Maven Wrapper para backend; GitHub Actions con OIDC, sin access keys permanentes.
@@ -25,7 +25,7 @@ flowchart TD
  CF -->|/api/* no cache| AP[API Gateway HTTP API]
  U -->|OIDC + PKCE| C[Cognito]
  C -. JWT issuer .-> AP
- AP --> L[Lambda Java 21 / Spring Boot]
+ AP --> L[Lambda Java 21 / Spring Boot - Monolito modular]
  L --> D[DynamoDB]
  L -. logs and metrics .-> CW[CloudWatch]
  AP -. metrics .-> CW
@@ -34,8 +34,19 @@ flowchart TD
  SAM -. provision .-> CF
 ```
 
-## Backend Java: estrategia de despliegue
-La API se implementará con Spring MVC, casos de uso y puertos hexagonales; AWS Serverless Java Container adapta eventos de API Gateway a Spring. Para el MVP se propone una Lambda modular, no una Lambda por endpoint: evita duplicar inicialización y simplifica el despliegue. Conservar límites de dominio para separar Profile, Quiz/Attempts y Leaderboard si hay necesidad demostrada. No utilizar JPA para DynamoDB; usar SDK Java v2. Pruebas: JUnit, Mockito, Spring MVC tests y DynamoDB Local. La alternativa Spring Cloud Function queda para evaluar funciones/eventos independientes. La decisión final de adaptador y granularidad se registrará en F00 y comprobará en F01.
+## Backend Java: monolito modular
+Decisión confirmada: un único servicio backend, una aplicación Spring Boot, un artefacto Maven y una unidad de despliegue Lambda. Organización package by feature con arquitectura tradicional por capas (Controller, Service, Repository, Model, DTO) dentro de cada módulo; sin puertos/adaptadores hexagonales ni microservicios independientes.
+
+| Módulo | Responsabilidad |
+|---|---|
+| users | Perfil y alias, identificación del usuario autenticado |
+| quizzes | Catálogo, sets y preguntas versionadas |
+| attempts | Inicio, temporizador, respuestas, puntuación e historial |
+| leaderboard | Mejor resultado por usuario, ranking y paginación |
+
+Las llamadas entre módulos se realizan en memoria mediante sus servicios o interfaces públicas, sin HTTP interno. Cada módulo encapsula sus repositorios y modelos de persistencia; la coordinación transaccional de intentos y ranking se realiza mediante un servicio explícito con DynamoDB TransactWriteItems, preservando las reglas de idempotencia y concurrencia. common contiene únicamente utilidades/configuración transversal; security y lambda son componentes técnicos, no módulos de negocio. No utilizar JPA para DynamoDB; usar AWS SDK Java v2. Spring Modulith queda como opción futura, no dependencia obligatoria. No dividir el backend en servicios independientes sin una nueva decisión de arquitectura.
+
+AWS Serverless Java Container adapta eventos de API Gateway a Spring MVC. Pruebas: JUnit, Mockito, Spring MVC tests y DynamoDB Local. Validar compatibilidad del adaptador y medir cold starts en F01.
 
 ## Alcance funcional
 | ID | Historia de usuario | Entrega |
@@ -59,9 +70,9 @@ Reglas MVP propuestas: un intento en curso por usuario y quiz; pueden repetirse 
 | Fase | Objetivo y tareas | Criterio de salida |
 |---|---|---|
 | F00 Discovery & Architecture | Alcance, RF/RNF, C4 C1/C2, ADRs, reglas de quiz, presupuesto, amenazas, API OpenAPI, access patterns | Diseño y MVP aprobados |
-| F01 Foundation & Local Dev | Monorepo React + Maven Wrapper, TypeScript strict, Vitest, JUnit 5/Mockito, Spring Boot, spike Java Container HTTP API v2, SAM CLI, DynamoDB Local con Docker, seed, README operativo | Build/test locales reproducibles |
+| F01 Foundation & Local Dev | Monorepo React + Maven Wrapper, módulos por funcionalidad y capas tradicionales, TypeScript strict, Vitest, JUnit 5/Mockito, Spring Boot, spike Java Container HTTP API v2, SAM CLI, DynamoDB Local con Docker, seed, README operativo | Build/test locales reproducibles |
 | F02 AWS Foundation & Frontend Delivery | IAM mínimo, tags, AWS Budgets y alertas, S3 privado, OAC, CloudFront, SPA routing, HTTPS, IaC | Frontend demo accesible por CDN; S3 directo denegado |
-| F03 Serverless Backend & Data | HTTP API, health, Spring MVC controllers, adaptador Lambda, puertos/repositorios AWS SDK Java v2, DynamoDB tablas e índices, Jakarta Bean Validation, errores, logs correlacionados | API local y dev AWS; consultas sin Scan en rutas normales |
+| F03 Serverless Backend & Data | HTTP API, health, Spring MVC controllers, adaptador Lambda, services/repositorios por módulo con AWS SDK Java v2, DynamoDB tablas e índices, Jakarta Bean Validation, errores, logs correlacionados | API local y dev AWS; consultas sin Scan en rutas normales |
 | F04 Identity & Profile | Cognito, PKCE, JWT authorizer, Spring Security OAuth2 Resource Server, scopes, /mi, perfil, ownership, logout | Acceso válido y 401/403 comprobados |
 | F05 Quiz Engine | Catálogo, seed, versiones, iniciar intento, reloj servidor, respuestas, scoring, idempotencia | Flujo completo de quiz funciona; duplicados y expiración probados |
 | F06 Leaderboard & UX | Mejor resultado, orden determinista, paginación, historial, navegación, timer y estados de error | MVP end-to-end integrado |
@@ -111,10 +122,13 @@ quizarena/
   apps/web/
   apps/api/pom.xml
   apps/api/src/main/java/com/quizarena/
-    domain/
-    application/
-    infrastructure/
-    interfaces/rest/
+    QuizArenaApplication.java
+    users/ (controller, service, repository, model, dto)
+    quizzes/ (controller, service, repository, model, dto)
+    attempts/ (controller, service, repository, model, dto)
+    leaderboard/ (controller, service, repository, model, dto)
+    common/ (exception, config)
+    security/
     lambda/
   apps/api/src/test/java/com/quizarena/
   packages/contracts/ (OpenAPI, tipos TS generados)
@@ -138,7 +152,7 @@ quizarena/
 ## Próximo paso: F00
 - [ ] F00-T01 definir reglas del juego y MVP.
 - [ ] F00-T02 RF/RNF, criterios de aceptación y riesgos.
-- [ ] F00-T03 C4 C1/C2 y ADRs (adaptador Java Lambda, granularidad de funciones, SAM/CDK, identidad, modelo DynamoDB).
+- [ ] F00-T03 C4 C1/C2 y ADRs (monolito modular y capas tradicionales (decisión confirmada), adaptador Java Lambda, SAM/CDK, identidad, modelo DynamoDB).
 - [ ] F00-T04 access patterns, OpenAPI y modelo de datos.
 - [ ] F00-T05 presupuesto, región, amenazas y estrategia de despliegue.
 
