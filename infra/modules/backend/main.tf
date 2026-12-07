@@ -54,7 +54,6 @@ resource "aws_lambda_function" "api" {
   architectures                  = ["x86_64"]
   memory_size                    = 2048
   timeout                        = 28
-  reserved_concurrent_executions = 2
   depends_on                     = [aws_iam_role_policy.logs]
 }
 
