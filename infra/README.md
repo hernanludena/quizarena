@@ -24,3 +24,9 @@ Un ambiente us-east-1; sin emulación local. Terraform 1.12.2 y provider AWS 6.6
 - CI usa init -backend=false y validate; no plan ni apply, no AWS credentials. Los lockfiles generados deben versionarse antes del despliegue. Validación estática no garantiza IAM, cuotas, disponibilidad ni ejecución Lambda en AWS.
 
 Referencias: https://developer.hashicorp.com/terraform/language/backend/s3 ; https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-origin-request-policies.html ; https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget .
+
+## Evidencia A02 — 2026-12-07
+- Commit `c42c53d7819310d95eb1935fb814cf6ffb05cb47`.
+- [Terraform CI 47881354098](https://github.com/hernanludena/quizarena/actions/runs/47881354098): bootstrap y dev exitosos (fmt -check, init -backend=false, validate).
+- [React/Java CI 47881353435](https://github.com/hernanludena/quizarena/actions/runs/47881353435): success.
+- Validación estática sin credenciales; no se ejecutó plan contra AWS ni apply. Pendientes para A03: lockfiles versionados, acceso temporal AWS, email de alertas, plan revisado, bootstrap, despliegue, smoke tests. No recursos ni gastos generados por esta tarea.

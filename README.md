@@ -1,6 +1,6 @@
 # Quiz Arena — AWS Serverless Project
 
-Estado: foundation acelerada — código inicial compilado en GitHub (frontend y backend exitosos); sin AWS desplegado. Fecha: 2026-12-07.
+Estado: A02 — aplicación compilada y Terraform validado en GitHub; sin AWS desplegado. Fecha: 2026-12-07.
 
 ## Objetivo
 Construir una plataforma de quizzes competitivos inspirada en las Jornadas Cloud 2026 de BettaTech. Aprender el ciclo completo de una aplicación AWS serverless: frontend estático, APIs, Lambda, DynamoDB, identidad, IaC, CI/CD, seguridad, observabilidad y costos. Proyecto educativo; no es una reproducción verificada del código original.
@@ -203,4 +203,10 @@ Ver [plan acelerado](Docs/roadmap-accelerated.md), [costos](Docs/finops/aws-cost
 - Commit `6fa6086110130dcba21e9cc576ce2e7acd94f685`: frontend y backend con conclusión `success` en [run 47879660169](https://github.com/hernanludena/quizarena/actions/runs/47879660169).
 - Artefactos publicados: frontend-dist, backend-lambda (ZIP), frontend-lockfile. Maven verify incluye pruebas unitarias de scoring; no prueba el runtime Lambda ni integración AWS todavía.
 - Pendiente incorporar package-lock.json al repo y cambiar npm install por npm ci; no afirmar builds totalmente reproducibles hasta entonces.
-- Siguiente: A02 Terraform y A03 integración AWS. No hay credenciales configuradas ni infraestructura desplegada en este trabajo.
+- A02 Terraform implementado y validado; siguiente A03 integración AWS. No hay credenciales configuradas ni infraestructura desplegada en este trabajo.
+
+## Evidencia A02 — 2026-12-07
+- Commit `c42c53d7819310d95eb1935fb814cf6ffb05cb47`.
+- [Terraform CI 47881354098](https://github.com/hernanludena/quizarena/actions/runs/47881354098): bootstrap y dev exitosos (fmt -check, init -backend=false, validate).
+- [React/Java CI 47881353435](https://github.com/hernanludena/quizarena/actions/runs/47881353435): success.
+- Validación estática sin credenciales; no se ejecutó plan contra AWS ni apply. Pendientes para A03: lockfiles versionados, acceso temporal AWS, email de alertas, plan revisado, bootstrap, despliegue, smoke tests. No recursos ni gastos generados por esta tarea.
