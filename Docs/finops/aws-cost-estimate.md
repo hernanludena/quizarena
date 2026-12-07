@@ -1,6 +1,6 @@
 # Estimación AWS — Quiz Arena
 
-2026-12-07. Región us-east-1, 1 ambiente, 10.000 API requests/mes, Lambda x86 Java 2 GB, 500 ms facturables por request, 5 RRU y 5 WRU DynamoDB por request, tráfico bajo CDN, logs < 5 GB, almacenamiento bajo. No créditos promocionales; cuotas recurrentes compartidas disponibles. USD, sin impuestos.
+2026-12-07. Estimación original para us-east-1; la Región asignada confirmada es us-east-2 y las tarifas deben recalcularse antes del despliegue. Supuestos: 1 ambiente, 10.000 API requests/mes, Lambda x86 Java 2 GB, 500 ms facturables por request, 5 RRU y 5 WRU DynamoDB por request, tráfico bajo CDN, logs < 5 GB, almacenamiento bajo. No créditos promocionales; cuotas recurrentes compartidas disponibles. USD, sin impuestos.
 
 | Servicio | USD/mes orientativo |
 |---|---:|

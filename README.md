@@ -14,7 +14,7 @@ React, Java/Spring Boot, Terraform y monolito modular con arquitectura tradicion
 - Terraform (HCL) con provider AWS, confirmado por el usuario; sustituye AWS SAM/CloudFormation como IaC del proyecto. Monorepo con npm para frontend y Maven para backend; GitHub Actions con OIDC, sin access keys permanentes.
 - S3 privado + CloudFront OAC; comportamiento /api/* sin caché para datos personales, forwarding de Authorization y query strings necesarios; reescritura SPA solo para rutas frontend. El API Gateway conserva /api como prefijo en sus rutas o se reescribe explícitamente.
 - Cognito email OTP opcional (no equivale a magic link; requiere validar plan y costos); magic link real como extensión con SES y flujo seguro de autenticación, sin emitir JWT propios improvisados.
-- Región inicial propuesta us-east-1; un único ambiente dev/lab en AWS inicialmente; prod separado solo si se necesita.
+- Región asignada y confirmada en AWS Settings: us-east-2 (US East, Ohio); un único ambiente dev/lab en AWS inicialmente; prod separado solo si se necesita.
 - No EKS, ECS, EC2, RDS, VPC/NAT ni microservicios de red adicionales en MVP.
 
 ## Arquitectura objetivo

@@ -25,6 +25,14 @@ Un ambiente en la Región asignada al proyecto AWS (no asumir us-east-1); sin em
 
 Referencias: https://developer.hashicorp.com/terraform/language/backend/s3 ; https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/using-managed-origin-request-policies.html ; https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/budgets_budget .
 
+## Evidencia A03 — 2026-12-07
+- Región asignada confirmada en AWS Settings: `us-east-2` (Ohio).
+- Bootstrap aplicado con Terraform 1.12.2: 4 recursos creados, 0 modificados y 0 destruidos. Bucket `quizarena-tfstate-<account-id>-us-east-2`.
+- Verificación AWS: ubicación `us-east-2`, versionado `Enabled`, cifrado SSE-S3 (AES256), bloqueo público completo.
+- Estado bootstrap respaldado fuera del repositorio en copia cifrada; checksum de la copia descifrada coincide con `infra/bootstrap/terraform.tfstate`.
+- Backend S3 de dev inicializado. Plan provisional de dev revisado: 21 recursos por crear, 0 cambios y 0 destrucciones. **No aplicado**; regenerar el plan con el email real del destinatario del budget antes de aplicar.
+- Plan AWS Free y billing revisados en AWS Settings; el despliegue de la aplicación aún requiere revisar el plan completo con destinatario real.
+
 ## Evidencia A02 — 2026-12-07
 - Commit `c42c53d7819310d95eb1935fb814cf6ffb05cb47`.
 - [Terraform CI 47881354098](https://github.com/hernanludena/quizarena/actions/runs/47881354098): bootstrap y dev exitosos (fmt -check, init -backend=false, validate).
