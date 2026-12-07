@@ -7,3 +7,5 @@ Estado: implementado en código, validación y despliegue pendientes. 2026-12-07
 - Aplicación por capas, sin hexagonal. Single AWS lab us-east-2. Costo por consumo, Cognito Lite y tres tablas DynamoDB; revisar cuotas y billing. GitHub CI sin credenciales; OIDC de publicación opcional, no plan/apply automático. No afirmar integración AWS hasta pruebas reales.
 - No migrar invitados, retirar endpoint scoring directo. No admin UI, perfil editable, magic link, MFA ni rankings globales en laboratorio acelerado.
 Referencias: https://docs.aws.amazon.com/cognito/latest/developerguide/amazon-cognito-user-pools-using-tokens-verifying-a-jwt.html ; https://docs.spring.io/spring-security/reference/servlet/oauth2/resource-server/jwt.html .
+
+La edición Lite utiliza Hosted UI clásico (managed_login_version=1), no el diseño nuevo de Essentials. OIDC de GitHub opcional: rol limitado a publicación frontend, sin permisos para modificar IAM, Terraform o Lambda. Lambda sigue actualizándose por Terraform para evitar drift. Workflow manual aws-lab y E2E manual con usuario de prueba; activar protección del environment y restringir a main.

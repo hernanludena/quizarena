@@ -86,8 +86,9 @@ resource "aws_cognito_user_pool_client" "web" {
 }
 
 resource "aws_cognito_user_pool_domain" "login" {
-  domain       = var.domain_prefix
-  user_pool_id = aws_cognito_user_pool.users.id
+  domain                = var.domain_prefix
+  user_pool_id          = aws_cognito_user_pool.users.id
+  managed_login_version = 1
 }
 
 output "issuer" {

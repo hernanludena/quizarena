@@ -1,0 +1,29 @@
+name: AWS acceptance (manual)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  e2e:
+    if: github.ref == 'refs/heads/main'
+    environment: aws-lab
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - name: Run deployed acceptance tests
+        env:
+          QUIZ_BASE_URL: ${{ vars.QUIZ_BASE_URL }}
+          QUIZ_TEST_EMAIL: ${{ secrets.QUIZ_TEST_EMAIL }}
+          QUIZ_TEST_PASSWORD: ${{ secrets.QUIZ_TEST_PASSWORD }}
+        run: |
+          test -n "$QUIZ_BASE_URL" && test -n "$QUIZ_TEST_EMAIL" && test -n "$QUIZ_TEST_PASSWORD"
+          npm run test:e2e -- --reporter=line

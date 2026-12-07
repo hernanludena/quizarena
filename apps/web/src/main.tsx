@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './style.css';
 import { initAuth } from './auth';
@@ -19,7 +19,7 @@ function App({logout}:{logout:()=>Promise<void>}){
  const [quiz,setQuiz]=useState<Quiz|null>(null),[attempt,setAttempt]=useState<Attempt|null>(null),[offset,setOffset]=useState(0),[now,setNow]=useState(Date.now()),[answers,setAnswers]=useState<Record<string,number>>({}),[page,setPage]=useState<Page|null>(null),[error,setError]=useState(''),[rankError,setRankError]=useState(''),[busy,setBusy]=useState(false);
  const [pendingId,setPendingId]=useState<string|null>(null);
  const [history,setHistory]=useState<{items:Attempt[];nextCursor:string|null}|null>(null),[historyError,setHistoryError]=useState('');
- async function loadHistory(cursor?:string){try{setHistoryError('');setHistory(await api('/attempts'+(cursor?'?cursor='+encodeURIComponent(cursor):'')))}catch(e){setHistoryError(String(e))}}
+ async function loadHistory(cursor?:string){try{setHistoryError('');setHistory(await api<{items:Attempt[];nextCursor:string|null}>('/attempts'+(cursor?'?cursor='+encodeURIComponent(cursor):'')))}catch(e){setHistoryError(String(e))}}
  function accept(v:View){setAttempt(v.attempt);setOffset(v.serverNow-Date.now());setNow(Date.now());setPendingId(v.attempt.id)}
  async function loadRank(setId:string,cursor?:string){try{setRankError('');setPage(await api<Page>('/leaderboard?setId='+encodeURIComponent(setId)+(cursor?'&cursor='+encodeURIComponent(cursor):'')))}catch(e){setRankError(String(e))}}
  useEffect(()=>{let active=true;async function load(){try{const qs=await api<Quiz[]>('/sets');if(!active)return;const q=qs[0];if(!q)return;setQuiz(q);const id=localStorage.getItem('quiz-attempt-'+currentUser?.profile.sub+'-'+q.id);if(id){setPendingId(id);try{const v=await api<View>('/attempts/'+id);if(active)accept(v)}catch{ /* retain same ID for idempotent start retry */ }}if(active)void loadRank(q.id)}catch(e){if(active)setError(String(e))}}void load();return()=>{active=false}},[]);
@@ -47,5 +47,5 @@ void initAuth().then(auth=>{
  currentUser=auth.user;
  if(!auth.user){root.render(<main><h1>Quiz Arena</h1><p>Inicia sesión para jugar.</p><button onClick={()=>void auth.manager.signinRedirect().catch(e=>root.render(<main role="alert">{String(e)}</main>))}>Iniciar sesión</button></main>);return}
  auth.manager.events.addAccessTokenExpired(()=>{root.render(<main><h1>Sesión vencida</h1><button onClick={()=>void auth.manager.signinRedirect()}>Iniciar sesión</button></main>)});
- root.render(<StrictMode><App logout={auth.logout}/></StrictMode>);
+ root.render(<App logout={auth.logout}/>);
 }).catch(e=>root.render(<main><h1>Quiz Arena</h1><p role="alert">{String(e)}</p><button onClick={()=>window.location.assign('/')}>Reintentar</button></main>));
