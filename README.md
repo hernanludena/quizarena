@@ -1,6 +1,6 @@
 # Quiz Arena — AWS Serverless Project
 
-Estado: foundation acelerada — código inicial en este commit, CI pendiente de verificar; sin AWS desplegado. Fecha: 2026-12-07.
+Estado: foundation acelerada — código inicial compilado en GitHub (frontend y backend exitosos); sin AWS desplegado. Fecha: 2026-12-07.
 
 ## Objetivo
 Construir una plataforma de quizzes competitivos inspirada en las Jornadas Cloud 2026 de BettaTech. Aprender el ciclo completo de una aplicación AWS serverless: frontend estático, APIs, Lambda, DynamoDB, identidad, IaC, CI/CD, seguridad, observabilidad y costos. Proyecto educativo; no es una reproducción verificada del código original.
@@ -195,6 +195,12 @@ No se ha desplegado infraestructura ni se han generado cargos AWS.
 ## Ejecución acelerada (cloud-first)
 Ver [plan acelerado](Docs/roadmap-accelerated.md), [costos](Docs/finops/aws-cost-estimate.md) y [decisiones y trade-offs](Docs/adr/ADR-002-cloud-first-and-stack.md). El flujo inicial implementa un catálogo estático y scoring sin persistencia; no constituye el MVP completo ni debe exponerse como aplicación productiva. No usa Cognito, DynamoDB, intentos persistentes, leaderboard ni temporizador de servidor todavía. API pública de demo sin datos privados, pendiente de auth antes de usuarios reales.
 - CI: [GitHub Actions](https://github.com/hernanludena/quizarena/actions); compila TypeScript/Vite, prueba Java y produce ZIP Lambda. No hace deploy.
-- Spring Boot 4.0.10 reemplaza la propuesta 3.5.x (fin del soporte OSS); adaptador AWS Serverless Java Container 3.0.4. Versiones elegidas para spike, sujetas a CI.
+- Spring Boot 4.0.10 reemplaza la propuesta 3.5.x (fin del soporte OSS); adaptador AWS Serverless Java Container 3.0.4. Versiones elegidas para spike; compilaciones CI exitosas, pendiente validación runtime en AWS.
 - Pruebas unitarias y builds en GitHub. Desarrollo de infraestructura e integración en AWS lab; no LocalStack, SAM ni DynamoDB Local.
 - Presupuesto objetivo $5/mes, estimación $0.10–$2/mes con supuestos detallados. No es tope de gasto.
+
+## Evidencia CI — 2026-12-07
+- Commit `6fa6086110130dcba21e9cc576ce2e7acd94f685`: frontend y backend con conclusión `success` en [run 47879660169](https://github.com/hernanludena/quizarena/actions/runs/47879660169).
+- Artefactos publicados: frontend-dist, backend-lambda (ZIP), frontend-lockfile. Maven verify incluye pruebas unitarias de scoring; no prueba el runtime Lambda ni integración AWS todavía.
+- Pendiente incorporar package-lock.json al repo y cambiar npm install por npm ci; no afirmar builds totalmente reproducibles hasta entonces.
+- Siguiente: A02 Terraform y A03 integración AWS. No hay credenciales configuradas ni infraestructura desplegada en este trabajo.
