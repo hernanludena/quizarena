@@ -41,9 +41,9 @@ public class AttemptRepository {
     }
     public List<TransactWriteItem> finishWrites(String guest, Attempt a, long now, int correct, int total) {
         var update = Update.builder().tableName(table).key(key(guest, "ATTEMPT#" + a.id()))
-            .updateExpression("SET #st = :done, correct = :correct, total = :total, durationMs = :duration")
+            .updateExpression("SET #st = :done, #correct = :correct, #total = :total, #duration = :duration")
             .conditionExpression("#st = :started AND expiresAt > :now")
-            .expressionAttributeNames(Map.of("#st","status"))
+            .expressionAttributeNames(Map.of("#st","status","#correct","correct","#total","total","#duration","durationMs"))
             .expressionAttributeValues(Map.of(":done",s("COMPLETED"),":started",s("STARTED"),":now",n(now),
                 ":correct",n(correct),":total",n(total),":duration",n(Math.max(0, now-a.startedAt())))).build();
         var delete = Delete.builder().tableName(table).key(key(guest,"LOCK#" + a.setId()))

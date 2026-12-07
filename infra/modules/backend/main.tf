@@ -32,7 +32,7 @@ variable "leaderboard_arn" {
 
 resource "aws_iam_role_policy" "database" {
   name = "quizarena-data"
-  role             = aws_iam_role.lambda.id
+  role = aws_iam_role.lambda.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -69,7 +69,7 @@ resource "aws_iam_role" "lambda" {
 
 resource "aws_iam_role_policy" "logs" {
   name = "write-own-logs"
-  role             = aws_iam_role.lambda.id
+  role = aws_iam_role.lambda.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -159,7 +159,7 @@ resource "aws_apigatewayv2_stage" "default" {
 resource "aws_lambda_permission" "api" {
   statement_id  = "AllowQuizArenaHttpApi"
   action        = "lambda:InvokeFunction"
-  function_name    = aws_lambda_function.api.function_name
+  function_name = aws_lambda_function.api.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.api.execution_arn}/$default/*/api/*"
 }
