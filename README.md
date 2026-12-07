@@ -5,12 +5,13 @@ Estado: planificación (sin implementación). Fecha: 2026-12-07.
 ## Objetivo
 Construir una plataforma de quizzes competitivos inspirada en las Jornadas Cloud 2026 de BettaTech. Aprender el ciclo completo de una aplicación AWS serverless: frontend estático, APIs, Lambda, DynamoDB, identidad, IaC, CI/CD, seguridad, observabilidad y costos. Proyecto educativo; no es una reproducción verificada del código original.
 
-## Decisiones propuestas (pendientes de ratificación)
-- React + TypeScript + Vite, Redux Toolkit y RTK Query (alternativa fiel al demo: Vue).
-- Node.js 24 + TypeScript, AWS SDK v3, esbuild; un handler Lambda por operación, lógica de negocio compartida, sin frameworks pesados.
+## Decisiones técnicas
+React y Java/Spring Boot confirmados el 2026-12-07; las versiones y demás elecciones son propuestas pendientes de ratificación.
+- React + TypeScript + Vite (confirmado por el usuario); Redux Toolkit y RTK Query propuestos.
+- Java + Spring Boot (confirmado por el usuario). Propuesta técnica: Java 21 LTS, Spring Boot 3.5.x, Maven, Spring MVC, Spring Security, AWS SDK for Java v2 (DynamoDB Enhanced Client), AWS Serverless Java Container con HTTP API payload v2. Inicialmente una Lambda para la API Spring MVC modular; separar por dominio si las mediciones justifican aislamiento o escalamiento independiente. Medir cold starts y evaluar SnapStart con versiones/alias publicados. Validar versiones exactas y compatibilidad mediante un spike en F01.
 - API Gateway HTTP API y JWT authorizer de Cognito; login inicial gestionado con OAuth 2.0/OIDC Authorization Code + PKCE.
 - DynamoDB on-demand: tablas por dominio inicialmente; GSI y transacciones según patrones de acceso. Evaluar single-table mediante ADR, no por defecto.
-- AWS SAM + CloudFormation; monorepo npm workspaces; GitHub Actions con OIDC, sin access keys permanentes.
+- AWS SAM + CloudFormation; monorepo con npm para frontend y Maven Wrapper para backend; GitHub Actions con OIDC, sin access keys permanentes.
 - S3 privado + CloudFront OAC; comportamiento /api/* sin caché para datos personales, forwarding de Authorization y query strings necesarios; reescritura SPA solo para rutas frontend. El API Gateway conserva /api como prefijo en sus rutas o se reescribe explícitamente.
 - Cognito email OTP opcional (no equivale a magic link; requiere validar plan y costos); magic link real como extensión con SES y flujo seguro de autenticación, sin emitir JWT propios improvisados.
 - Región inicial propuesta us-east-1; dev local y dev AWS primero, prod-demo separado posteriormente.
@@ -24,7 +25,7 @@ flowchart TD
  CF -->|/api/* no cache| AP[API Gateway HTTP API]
  U -->|OIDC + PKCE| C[Cognito]
  C -. JWT issuer .-> AP
- AP --> L[Lambda handlers TypeScript]
+ AP --> L[Lambda Java 21 / Spring Boot]
  L --> D[DynamoDB]
  L -. logs and metrics .-> CW[CloudWatch]
  AP -. metrics .-> CW
@@ -32,6 +33,9 @@ flowchart TD
  SAM -. provision .-> AP
  SAM -. provision .-> CF
 ```
+
+## Backend Java: estrategia de despliegue
+La API se implementará con Spring MVC, casos de uso y puertos hexagonales; AWS Serverless Java Container adapta eventos de API Gateway a Spring. Para el MVP se propone una Lambda modular, no una Lambda por endpoint: evita duplicar inicialización y simplifica el despliegue. Conservar límites de dominio para separar Profile, Quiz/Attempts y Leaderboard si hay necesidad demostrada. No utilizar JPA para DynamoDB; usar SDK Java v2. Pruebas: JUnit, Mockito, Spring MVC tests y DynamoDB Local. La alternativa Spring Cloud Function queda para evaluar funciones/eventos independientes. La decisión final de adaptador y granularidad se registrará en F00 y comprobará en F01.
 
 ## Alcance funcional
 | ID | Historia de usuario | Entrega |
@@ -55,14 +59,14 @@ Reglas MVP propuestas: un intento en curso por usuario y quiz; pueden repetirse 
 | Fase | Objetivo y tareas | Criterio de salida |
 |---|---|---|
 | F00 Discovery & Architecture | Alcance, RF/RNF, C4 C1/C2, ADRs, reglas de quiz, presupuesto, amenazas, API OpenAPI, access patterns | Diseño y MVP aprobados |
-| F01 Foundation & Local Dev | Monorepo, lint/format, TS strict, Vitest, SAM CLI, DynamoDB Local con Docker, seed, README operativo | Build/test locales reproducibles |
+| F01 Foundation & Local Dev | Monorepo React + Maven Wrapper, TypeScript strict, Vitest, JUnit 5/Mockito, Spring Boot, spike Java Container HTTP API v2, SAM CLI, DynamoDB Local con Docker, seed, README operativo | Build/test locales reproducibles |
 | F02 AWS Foundation & Frontend Delivery | IAM mínimo, tags, AWS Budgets y alertas, S3 privado, OAC, CloudFront, SPA routing, HTTPS, IaC | Frontend demo accesible por CDN; S3 directo denegado |
-| F03 Serverless Backend & Data | HTTP API, health, handlers, repositorios, DynamoDB tablas e índices, validación Zod, errores, logs correlacionados | API local y dev AWS; consultas sin Scan en rutas normales |
-| F04 Identity & Profile | Cognito, PKCE, JWT authorizer, scopes, /mi, perfil, ownership, logout | Acceso válido y 401/403 comprobados |
+| F03 Serverless Backend & Data | HTTP API, health, Spring MVC controllers, adaptador Lambda, puertos/repositorios AWS SDK Java v2, DynamoDB tablas e índices, Jakarta Bean Validation, errores, logs correlacionados | API local y dev AWS; consultas sin Scan en rutas normales |
+| F04 Identity & Profile | Cognito, PKCE, JWT authorizer, Spring Security OAuth2 Resource Server, scopes, /mi, perfil, ownership, logout | Acceso válido y 401/403 comprobados |
 | F05 Quiz Engine | Catálogo, seed, versiones, iniciar intento, reloj servidor, respuestas, scoring, idempotencia | Flujo completo de quiz funciona; duplicados y expiración probados |
 | F06 Leaderboard & UX | Mejor resultado, orden determinista, paginación, historial, navegación, timer y estados de error | MVP end-to-end integrado |
-| F07 CI/CD & Quality | Actions, OIDC, lint/test/build, SAM validate, deploy dev y promoción manual a prod-demo, smoke tests y rollback | Despliegue repetible sin credenciales estáticas |
-| F08 Security, Observability & FinOps | IAM por función, rate limiting, CORS, security headers, PII redaction, logs retención, alarmas, dashboard, X-Ray en componentes compatibles, pruebas de carga, costos, runbook | Pruebas y evidencia de controles, costos y recuperación |
+| F07 CI/CD & Quality | Actions, OIDC, npm lint/test/build, Maven verify/package, SAM validate, deploy dev y promoción manual a prod-demo, smoke tests y rollback | Despliegue repetible sin credenciales estáticas |
+| F08 Security, Observability & FinOps | IAM por Lambda, rate limiting, CORS, security headers, PII redaction, logs retención, alarmas, dashboard, X-Ray en componentes compatibles, pruebas de carga, cold starts Java, evaluación SnapStart y memoria Lambda, costos, runbook | Pruebas y evidencia de controles, costos y recuperación |
 | F09 Production Demo & Evolution | E2E Playwright, prueba de aceptación, backups/PITR según costo, demo pública controlada, teardown; backlog de SES/magic link, admin, Route 53/ACM y ranking global | Demo validada, documentación final y checklist operativo |
 
 Seguridad y costos empiezan en F00/F02, no se posponen a F08. Cada fase termina con demo, pruebas, documentación y checklist revisados.
@@ -105,11 +109,15 @@ Diseñar consultas y ejemplos reales antes de cerrar esquema. Ranking GSI eventu
 ```
 quizarena/
   apps/web/
-  apps/api/src/handlers/
-  apps/api/src/application/
-  apps/api/src/domain/
-  apps/api/src/infrastructure/
-  packages/contracts/
+  apps/api/pom.xml
+  apps/api/src/main/java/com/quizarena/
+    domain/
+    application/
+    infrastructure/
+    interfaces/rest/
+    lambda/
+  apps/api/src/test/java/com/quizarena/
+  packages/contracts/ (OpenAPI, tipos TS generados)
   infra/template.yaml
   infra/samconfig.toml
   scripts/
@@ -130,13 +138,16 @@ quizarena/
 ## Próximo paso: F00
 - [ ] F00-T01 definir reglas del juego y MVP.
 - [ ] F00-T02 RF/RNF, criterios de aceptación y riesgos.
-- [ ] F00-T03 C4 C1/C2 y ADRs (React/Vue, SAM/CDK, identidad, modelo DynamoDB).
+- [ ] F00-T03 C4 C1/C2 y ADRs (adaptador Java Lambda, granularidad de funciones, SAM/CDK, identidad, modelo DynamoDB).
 - [ ] F00-T04 access patterns, OpenAPI y modelo de datos.
 - [ ] F00-T05 presupuesto, región, amenazas y estrategia de despliegue.
 
 ## Referencias
 - BettaTech Jornadas Cloud: [Día 1](https://www.youtube.com/watch?v=nCVXVgEI1ng), [Día 2](https://www.youtube.com/watch?v=bmgZZXFJisE), [Día 3](https://www.youtube.com/watch?v=FPxn4taI-6w). Resumen aportado por el usuario; no se verificó el tramo omitido del tercer directo.
-- [AWS Lambda TypeScript](https://docs.aws.amazon.com/lambda/latest/dg/lambda-typescript.html)
+- [AWS Lambda Java](https://docs.aws.amazon.com/lambda/latest/dg/lambda-java.html)
+- [AWS Serverless Java Container Spring Boot 3](https://github.com/aws/serverless-java-container/wiki/Quick-start---Spring-Boot3)
+- [Spring Boot 3.5 system requirements](https://docs.spring.io/spring-boot/3.5/system-requirements.html)
+- [Lambda SnapStart](https://docs.aws.amazon.com/lambda/latest/dg/snapstart.html)
 - [CloudFront OAC](https://docs.aws.amazon.com/AmazonCloudFront/latest/DeveloperGuide/private-content-restricting-access-to-s3.html)
 - [API Gateway JWT authorizers](https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-jwt-authorizer.html)
 - [Cognito authentication](https://docs.aws.amazon.com/cognito/latest/developerguide/authentication.html)
