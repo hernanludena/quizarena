@@ -6,6 +6,8 @@ Un ambiente en la Región asignada al proyecto AWS (no asumir us-east-1); sin em
 
 El plan de teardown completo, separado entre el stack dev y el backend bootstrap, está en [TEARDOWN.md](TEARDOWN.md). No se ha ejecutado ningún destroy.
 
+La tabla de los 21 recursos del plan, con fragmentos HCL y explicación, está en [recursos-a03.md](recursos-a03.md).
+
 1. En AWS Settings > View all projects > Overview > Additional Info, confirmar la Región asignada al proyecto; verificar plan y gasto en AWS Settings > Billing. Si no se puede confirmar la Región, revisar ~/.aws/config. Confirmar cualquier límite de gasto configurado. Consultar AWS Budgets existente para evitar duplicar alertas de cuenta. Verificar identidad con aws sts get-caller-identity. Confirmar permisos y habilitar acceso IAM a Billing/Budgets si corresponde. No usar root ni access keys permanentes; preferir AWS IAM Identity Center o sesión temporal. El perfil AWS CLI debe estar asociado al proyecto correcto.
 2. Configurar la Región confirmada en AWS_DEFAULT_REGION/AWS_REGION y en terraform.tfvars/backend.hcl; ambos deben coincidir. En infra/bootstrap: terraform init; terraform plan -out=bootstrap.tfplan; revisar; terraform apply bootstrap.tfplan. Registrar y respaldar su estado local cifrado fuera de Git. terraform output -raw state_bucket. El bucket tiene prevent_destroy.
 3. En infra/environments/dev: copiar backend.hcl.example a backend.hcl (ignorado), completar bucket, copiar terraform.example.tfvars a terraform.tfvars (ignorado); usar email real y ruta absoluta al ZIP Lambda descargado del CI de aplicación (descomprimir el envoltorio de GitHub Actions; no el ZIP Lambda interior). Ejecutar terraform init -backend-config=backend.hcl, terraform plan -out=lab.tfplan y revisar.
