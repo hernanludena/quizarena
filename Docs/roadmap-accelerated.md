@@ -5,8 +5,8 @@
 | A01 | React + Java, catálogo y scoring demo, pruebas, workflow | Código inicial y ambos jobs CI exitosos |
 | A02 | Terraform bootstrap, budget, S3 privado/OAC, CDN, Lambda + HTTP API | Implementado; CI exitoso |
 | A03 | Despliegue AWS lab, smoke test frontend/API, logs | Desplegado en us-east-2; evidencia abajo |
-| A04 | DynamoDB real, intentos persistentes, temporizador servidor, leaderboard, idempotencia | Implementación inicial en código; CI y despliegue pendientes |
-| A05 | Cognito y autorización, seguridad, E2E, CI/CD OIDC y runbook | Código inicial y pruebas de aceptación; CI y despliegue pendientes |
+| A04 | DynamoDB real, intentos persistentes, temporizador servidor, leaderboard, idempotencia | Código implementado; CI exitoso; integración AWS pendiente |
+| A05 | Cognito y autorización, seguridad, E2E, CI/CD OIDC y runbook | Código implementado; CI exitoso; aceptación AWS pendiente |
 
 Foco: código mínimo para validar infraestructura primero. Mantener roadmap original como backlog funcional; esta secuencia tiene prioridad. Nada de LocalStack o DynamoDB Local. Único ambiente lab. Sin deploy automático en CI inicial. No afirmar build verde hasta comprobar jobs. 
 
@@ -23,3 +23,9 @@ Despliegue A03: [aplicación](https://d3e1v6ntqsv69p.cloudfront.net), infraestru
 A04: [ADR y diseño](adr/ADR-004-attempts-leaderboard.md). Mantener A03 us-east-2 y estado existente. No ejecutar apply desde CI.
 
 A05: [ADR](adr/ADR-005-cognito-security.md), [validación integral](runbooks/A05-acceptance.md). No cerrar A04/A05 hasta evidencia de CI y pruebas reales.
+
+## Evidencia construcción A04/A05 — 2026-12-07
+- A04: [React/Java CI 47904472853](https://github.com/hernanludena/quizarena/actions/runs/47904472853) y [Terraform CI 47904472948](https://github.com/hernanludena/quizarena/actions/runs/47904472948), success.
+- A05: commit `ba187ad4f76ba2ac890e9c296211729469ff17b2`; [React/Java CI 47905450081](https://github.com/hernanludena/quizarena/actions/runs/47905450081) jobs frontend y backend success; 9 JUnit, 0 fallos, 0 errores. [Terraform CI 47905449922](https://github.com/hernanludena/quizarena/actions/runs/47905449922) success en ambos roots.
+- Commit posterior `7707694b627e3f2387637abf02efbbed1a7f1c7b` agrega discovery Playwright a CI; ejecución de ese commit no comprobada aún. Los builds anteriores no validan Cognito, JWT ni transacciones contra AWS real.
+- Construcción del laboratorio acelerado implementada, aceptación integral pendiente. A03 es el último despliegue confirmado. OIDC opcional publica solo frontend, necesita proveedor/rol y environment; Terraform manual actualiza Lambda y otros recursos. No se aplicó infraestructura ni se generaron gastos en esta tarea. Los scripts Playwright necesitan usuario confirmado y stack actualizado.
