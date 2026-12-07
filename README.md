@@ -218,3 +218,6 @@ Ver [plan acelerado](Docs/roadmap-accelerated.md), [costos](Docs/finops/aws-cost
 - [Terraform CI 47881354098](https://github.com/hernanludena/quizarena/actions/runs/47881354098): bootstrap y dev exitosos (fmt -check, init -backend=false, validate).
 - [React/Java CI 47881353435](https://github.com/hernanludena/quizarena/actions/runs/47881353435): success.
 - Validación estática sin credenciales; no se ejecutó plan contra AWS ni apply. Pendientes para A03: lockfiles versionados, acceso temporal AWS, email de alertas, plan revisado, bootstrap, despliegue, smoke tests. No recursos ni gastos generados por esta tarea.
+
+## A04 — DynamoDB y motor de intentos
+Código inicial de intentos persistentes, límite de 120 s en servidor, idempotencia por ID, ranking top 20 paginado con GSI, Terraform on-demand y UI de invitado. Ver [ADR-004](Docs/adr/ADR-004-attempts-leaderboard.md). No confundir código con despliegue; verificar CI y aplicar únicamente sobre estado A03 en us-east-2. Cognito sigue pendiente.

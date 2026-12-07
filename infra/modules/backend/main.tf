@@ -14,6 +14,42 @@ variable "lambda_zip_path" {
   type = string
 }
 
+variable "attempts_name" {
+  type = string
+}
+
+variable "leaderboard_name" {
+  type = string
+}
+
+variable "attempts_arn" {
+  type = string
+}
+
+variable "leaderboard_arn" {
+  type = string
+}
+
+resource "aws_iam_role_policy" "database" {
+  name = "quizarena-data"
+  role             = aws_iam_role.lambda.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"]
+        Resource = [var.attempts_arn, var.leaderboard_arn]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["dynamodb:Query"]
+        Resource = ["${var.leaderboard_arn}/index/ranking"]
+      }
+    ]
+  })
+}
+
 resource "aws_cloudwatch_log_group" "lambda" {
   name              = "/aws/lambda/${var.name}"
   retention_in_days = 7
@@ -33,7 +69,7 @@ resource "aws_iam_role" "lambda" {
 
 resource "aws_iam_role_policy" "logs" {
   name = "write-own-logs"
-  role = aws_iam_role.lambda.id
+  role             = aws_iam_role.lambda.id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
@@ -45,16 +81,22 @@ resource "aws_iam_role_policy" "logs" {
 }
 
 resource "aws_lambda_function" "api" {
-  function_name                  = var.name
-  role                           = aws_iam_role.lambda.arn
-  filename                       = var.lambda_zip_path
-  source_code_hash               = filebase64sha256(var.lambda_zip_path)
-  runtime                        = "java21"
-  handler                        = "com.quizarena.lambda.StreamLambdaHandler"
-  architectures                  = ["x86_64"]
-  memory_size                    = 2048
-  timeout                        = 28
-  depends_on                     = [aws_iam_role_policy.logs]
+  function_name    = var.name
+  role             = aws_iam_role.lambda.arn
+  filename         = var.lambda_zip_path
+  source_code_hash = filebase64sha256(var.lambda_zip_path)
+  runtime          = "java21"
+  handler          = "com.quizarena.lambda.StreamLambdaHandler"
+  architectures    = ["x86_64"]
+  memory_size      = 2048
+  timeout          = 28
+  environment {
+    variables = {
+      QUIZ_ATTEMPTS_TABLE    = var.attempts_name
+      QUIZ_LEADERBOARD_TABLE = var.leaderboard_name
+    }
+  }
+  depends_on = [aws_iam_role_policy.logs, aws_iam_role_policy.database]
 }
 
 resource "aws_apigatewayv2_api" "api" {
@@ -76,7 +118,11 @@ resource "aws_apigatewayv2_route" "routes" {
     "GET /api/health",
     "GET /api/sets",
     "GET /api/sets/{id}",
-    "POST /api/sets/{id}/score"
+    "POST /api/sets/{id}/score",
+    "POST /api/attempts",
+    "GET /api/attempts/{id}",
+    "POST /api/attempts/{id}/submit",
+    "GET /api/leaderboard"
   ])
   api_id    = aws_apigatewayv2_api.api.id
   route_key = each.value
@@ -113,7 +159,7 @@ resource "aws_apigatewayv2_stage" "default" {
 resource "aws_lambda_permission" "api" {
   statement_id  = "AllowQuizArenaHttpApi"
   action        = "lambda:InvokeFunction"
-  function_name = aws_lambda_function.api.function_name
+  function_name    = aws_lambda_function.api.function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.api.execution_arn}/$default/*/api/*"
 }

@@ -11,10 +11,19 @@ provider "aws" {
 
 data "aws_caller_identity" "current" {}
 
+module "database" {
+  source = "../../modules/database"
+  name   = "quizarena-lab"
+}
+
 module "backend" {
-  source          = "../../modules/backend"
-  name            = "quizarena-lab"
-  lambda_zip_path = var.lambda_zip_path
+  source           = "../../modules/backend"
+  name             = "quizarena-lab"
+  lambda_zip_path  = var.lambda_zip_path
+  attempts_name    = module.database.attempts_name
+  leaderboard_name = module.database.leaderboard_name
+  attempts_arn     = module.database.attempts_arn
+  leaderboard_arn  = module.database.leaderboard_arn
 }
 
 module "frontend" {
