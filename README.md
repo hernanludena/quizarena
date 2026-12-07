@@ -210,6 +210,7 @@ Ver [plan acelerado](Docs/roadmap-accelerated.md), [costos](Docs/finops/aws-cost
 - CloudFront desplegado; Lambda Java 21 activa y HTTP API en `us-east-2`. Portada y cuatro endpoints funcionales comprobados con HTTP 200; scoring demo respondió 3/3.
 - S3 privado con bloqueo público completo y cifrado AES256. Budget mensual de USD 5 para toda la cuenta; revisar Billing, pues un budget no detiene cargos.
 - Detalles del apply, seguridad, límites y smoke checks en [infra/README.md](infra/README.md).
+- Plan de eliminación completa de A03 (no ejecutado): [infra/TEARDOWN.md](infra/TEARDOWN.md).
 
 ## Evidencia A02 — 2026-12-07
 - Commit `c42c53d7819310d95eb1935fb814cf6ffb05cb47`.

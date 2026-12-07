@@ -10,7 +10,8 @@ provider "aws" {
 data "aws_caller_identity" "current" {}
 
 resource "aws_s3_bucket" "state" {
-  bucket = "quizarena-tfstate-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+  bucket        = "quizarena-tfstate-${data.aws_caller_identity.current.account_id}-${var.aws_region}"
+  force_destroy = true
   tags = {
     Project     = "quizarena"
     Environment = "lab"
