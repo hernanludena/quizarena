@@ -18,9 +18,19 @@ test('Cognito login, quiz, score, ranking, history and logout',async({page})=>{
  await expect(page.getByRole('timer')).toBeVisible();
  await page.getByLabel('Lambda',{exact:true}).check();
  await page.getByLabel('CloudFront',{exact:true}).check();
- await page.getByLabel('DynamoDB',{exact:true}).check();
+ await page.getByRole('group',{name:/¿Qué base de datos NoSQL/}).getByLabel('DynamoDB',{exact:true}).check();
+ let submitRequest: import('@playwright/test').Request | undefined;
+ page.on('request',request=>{if(request.url().includes('/api/attempts/')&&request.url().endsWith('/submit'))submitRequest=request});
  await page.getByRole('button',{name:'Enviar respuestas'}).click();
  await expect(page.getByText('Resultado: 3 / 3')).toBeVisible();
+ // Repeating the exact request must return the stored result without a second score write.
+ expect(submitRequest,'capture the authenticated submit request').toBeDefined();
+ const duplicate=await page.request.post(submitRequest!.url(),{
+  headers:{authorization:(await submitRequest!.headerValue('authorization'))!},
+  data:submitRequest!.postDataJSON()
+ });
+ expect(duplicate.ok()).toBeTruthy();
+ expect((await duplicate.json()).attempt).toMatchObject({status:'COMPLETED',correct:3,total:3});
  await page.getByRole('button',{name:'Consultar historial'}).click();
  await expect(page.getByText(/COMPLETED — 3\/3/).first()).toBeVisible();
  await expect.poll(async()=>{await page.getByRole('button',{name:'Actualizar ranking'}).click();return await page.locator('ol li').filter({hasText:/Player-.*3\/3/}).count()},{intervals:[2000,3000,5000],timeout:30000}).toBeGreaterThan(0);
