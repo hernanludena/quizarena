@@ -1,0 +1,68 @@
+name: Release - promote CI artifacts
+on:
+  push:
+    tags:
+      - 'v*'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify tag and find successful CI for exact commit
+        id: ci
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          SHA=$(git rev-parse HEAD)
+          git merge-base --is-ancestor "$SHA" origin/main
+          RUN=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&branch=main&event=push&status=success&per_page=100" --jq '.workflow_runs | map(select(.conclusion == "success")) | sort_by(.id) | last | .id // empty')
+          test -n "$RUN"
+          echo "run=$RUN" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      - name: Download existing CI artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ steps.ci.outputs.run }}
+        run: |
+          gh run download "$RUN" -n frontend-dist -D staging/frontend
+          gh run download "$RUN" -n backend-lambda -D staging/backend
+          gh run download "$RUN" -n frontend-lockfile -D staging/lock
+          test -f staging/frontend/index.html
+          test -f staging/backend/quizarena-lambda.zip
+          test -f staging/lock/package-lock.json
+      - name: Package versioned release assets
+        env:
+          TAG: ${{ github.ref_name }}
+          SHA: ${{ steps.ci.outputs.sha }}
+          RUN: ${{ steps.ci.outputs.run }}
+        run: |
+          mkdir release
+          (cd staging/frontend && zip -qr "../../release/quizarena-frontend-$TAG.zip" .)
+          cp staging/backend/quizarena-lambda.zip "release/quizarena-lambda-$TAG.zip"
+          cp staging/lock/package-lock.json "release/frontend-lockfile-$TAG.json"
+          printf 'version=%s\ncommit=%s\nci_run=%s\n' "$TAG" "$SHA" "$RUN" > release/build-info.txt
+          (cd release && sha256sum *.zip *.json build-info.txt > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ github.ref_name }}
+          path: release/
+          if-no-files-found: error
+      - name: Publish draft release for review
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" release/* --verify-tag --draft --generate-notes --title "Quiz Arena $TAG"
