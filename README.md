@@ -230,3 +230,9 @@ Cognito, JWT authorizer y Spring Security, catálogo DynamoDB, historial paginad
 - A05: commit `ba187ad4f76ba2ac890e9c296211729469ff17b2`; [React/Java CI 47905450081](https://github.com/hernanludena/quizarena/actions/runs/47905450081) jobs frontend y backend success; 9 JUnit, 0 fallos, 0 errores. [Terraform CI 47905449922](https://github.com/hernanludena/quizarena/actions/runs/47905449922) success en ambos roots.
 - Commit posterior `7707694b627e3f2387637abf02efbbed1a7f1c7b` agrega discovery Playwright a CI; ejecución de ese commit no comprobada aún. Los builds anteriores no validan Cognito, JWT ni transacciones contra AWS real.
 - Construcción del laboratorio acelerado implementada, aceptación integral pendiente. A03 es el último despliegue confirmado. OIDC opcional publica solo frontend, necesita proveedor/rol y environment; Terraform manual actualiza Lambda y otros recursos. No se aplicó infraestructura ni se generaron gastos en esta tarea. Los scripts Playwright necesitan usuario confirmado y stack actualizado.
+
+## Diagrama de arquitectura AWS
+
+![Quiz Arena — arquitectura AWS serverless](Docs/architecture/quiz-arena-aws.svg)
+
+[Ver explicación del diagrama](Docs/architecture/quiz-arena-aws.md).
